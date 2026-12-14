@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+
+- Keep DSH `0.2.2-rc.1` as the minimum and remove the upper bound.
+- Track committed composer state in React 19 and isolate pending captures across session changes.
+- Require explicit attachment acceptance and release rejected drafts. Remove the unconfirmed synthetic drop fallback.
+
 ## 1.0.3
 
 - Published the bundle on npm as `dsh-windows-screenshot`.

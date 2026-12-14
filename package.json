@@ -1,6 +1,6 @@
 {
   "name": "dsh-windows-screenshot",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Windows-native area, window, and full-screen screenshots with delay, attached directly to the DeepSeek Harness composer.",
   "type": "module",
   "exports": {
@@ -45,7 +45,7 @@
   "homepage": "https://github.com/KevinMKRL/dsh-windows-screenshot#readme",
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.2.2-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.2-rc.1"
   },
   "dsh": {
     "bundle": {

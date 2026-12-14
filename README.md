@@ -17,23 +17,13 @@ attachment, ready to send.
 
 ![Demo](docs/demo.gif)
 
-## Install
+## Install this portable copy
 
-From npm (recommended):
+1. Extract the ZIP to a permanent folder on the destination PC. DSH links local bundles to their folder, so keep it there.
+2. In DSH, open **Plugins** > **Add plugin** and select the extracted `dsh-windows-screenshot` folder.
+3. Enable the bundle and restart DSH so both the Host and browser modules load from the new location.
 
-```sh
-dsh plugin --profile web add dsh-windows-screenshot
-```
-
-From GitHub source:
-
-```sh
-dsh plugin --profile web add github:KevinMKRL/dsh-windows-screenshot
-```
-
-Use your actual profile name instead of `web` when it differs (for example
-`desktop`). Enable the bundle in **Plugins** if it is not enabled automatically,
-then restart DSH if the host half was just installed.
+This copy includes the module-name fixes needed by this installation. Use this folder or its ZIP when migrating; the unmodified npm package may not include these fixes.
 
 ## Features
 
@@ -56,7 +46,7 @@ then restart DSH if the host half was just installed.
 
 - Windows 10 or 11.
 - Windows PowerShell 5.1 (built in) and .NET Framework 4.x.
-- DSH `0.2.2-rc.1` through `0.2.x`. Tested on DSH `0.2.2-rc.3` at 150% DPI with a
+- DSH `0.2.2-rc.1` or later, with no upper version limit. Tested on DSH `0.2.2-rc.3` at 150% DPI with a
   multi-monitor virtual desktop.
 
 ## Use

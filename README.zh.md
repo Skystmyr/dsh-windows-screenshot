@@ -14,21 +14,13 @@
 
 ![演示](docs/demo.zh.gif)
 
-## 安装
+## 迁移安装
 
-从 npm 安装（推荐）：
+1. 把 ZIP 解压到目标电脑上长期保留的文件夹。DSH 会链接本地插件目录，因此安装后不要移动该文件夹。
+2. 在 DSH 中打开 **插件** > **添加插件**，选择解压出的 `dsh-windows-screenshot` 文件夹。
+3. 启用组合包并重启 DSH，让 Host 和浏览器端模块从新位置加载。
 
-```sh
-dsh plugin --profile web add dsh-windows-screenshot
-```
-
-从 GitHub 源码安装：
-
-```sh
-dsh plugin --profile web add github:KevinMKRL/dsh-windows-screenshot
-```
-
-如果你的 profile 不叫 `web`（例如 `desktop`），把命令里的 `web` 换成实际 profile 名。安装后在 **插件** 页启用组合包；如果刚安装 Host 半，需要重启 DSH。
+此副本包含本次安装所需的模块名称修正。迁移时请使用这个文件夹或 ZIP；未修正的 npm 包可能不包含这些改动。
 
 ## 功能
 
@@ -45,7 +37,7 @@ dsh plugin --profile web add github:KevinMKRL/dsh-windows-screenshot
 
 - Windows 10 或 11。
 - Windows PowerShell 5.1（系统自带）和 .NET Framework 4.x。
-- DSH `0.2.2-rc.1` 到 `0.2.x`。已在 DSH `0.2.2-rc.3`、150% 缩放、多显示器虚拟桌面上测试。
+- DSH `0.2.2-rc.1` 及以上，不设版本上限。已在 DSH `0.2.2-rc.3`、150% 缩放、多显示器虚拟桌面上测试。
 
 ## 使用
 

@@ -7,7 +7,7 @@
  * the current Session draft as a normal image attachment.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-screenshot',
+  id: 'dsh-windows-screenshot',
   factory(require) {
     const React = require('react')
     const { createPortal } = require('react-dom')
@@ -264,7 +264,6 @@ window.__ModuleLoader__.load({
   line-height: 20px;
   text-align: center;
 }
-.dsh-shot-toast[data-kind="error"] { color: var(--dsw-alias-state-error-primary); }
 `
 
     function currentLanguage() {
@@ -391,7 +390,7 @@ window.__ModuleLoader__.load({
       const [position, setPosition] = React.useState(null)
       const triggerRef = React.useRef(null)
       const panelRef = React.useRef(null)
-      const live = React.useRef({ sessionId: undefined, inputActions: undefined, ordinary: true, subagent: null, mounted: true })
+      const live = React.useRef(null)
       const toastTimer = React.useRef(null)
 
       const sessionId = props.sessionId
@@ -403,25 +402,19 @@ window.__ModuleLoader__.load({
       const phase = useInput === undefined ? 'plain' : useInput(s => s.phase)
       const continuable = subagent !== null && subagent?.address?.mode === 'continuable'
       const canAttach = subagent === null || continuable
-      const disabled = busy || removed || phase !== 'plain' || !canAttach || sessionId === undefined
+      const ready = !removed && phase === 'plain' && canAttach && sessionId != null
+      const disabled = busy || !ready
 
-      live.current = {
-        sessionId,
-        inputActions,
-        ordinary: subagent === null,
-        subagent,
-        mounted: true,
-      }
+      // Only a committed render may redirect a pending capture.
+      React.useLayoutEffect(() => {
+        live.current = { sessionId, inputActions, ordinary: subagent === null, ready }
+        return () => { live.current = null }
+      }, [sessionId, inputActions, subagent, ready])
 
-      React.useEffect(() => {
-        live.current.mounted = true
-        return () => { live.current.mounted = false }
-      }, [])
-
-      const showToast = React.useCallback((kind, text) => {
-        setToast({ kind, text })
+      const showToast = React.useCallback((text) => {
+        setToast(text)
         if (toastTimer.current !== null) clearTimeout(toastTimer.current)
-        toastTimer.current = setTimeout(() => { setToast(null); toastTimer.current = null }, kind === 'error' ? 4200 : 2200)
+        toastTimer.current = setTimeout(() => { setToast(null); toastTimer.current = null }, 2200)
       }, [])
 
       React.useEffect(() => () => {
@@ -484,39 +477,40 @@ window.__ModuleLoader__.load({
 
       const attach = React.useCallback(async (blob, name) => {
         const current = live.current
-        if (current.mounted !== true) return
-        if (current.sessionId === undefined) throw failLocalized('error.attach')
+        if (current === null) return
+        if (!current.ready) throw failLocalized('error.attach')
         if (current.sessionId !== sessionId) throw failLocalized('error.session')
         const file = new File([blob], name, { type: 'image/png' })
         const conversation = pluginContext.get('conversation')
         const actions = current.inputActions
-        if (conversation !== undefined && typeof conversation.createDrafts === 'function' && actions !== undefined) {
-          const drafts = conversation.createDrafts(current.sessionId, [file], current.ordinary)
-          const accepted = actions.addAttachments(drafts.map(draft => draft.id))
-          if (accepted !== true) {
-            try { conversation.releaseDraftAttachments(drafts) } catch { /* best effort */ }
+        if (typeof conversation?.createDrafts !== 'function' ||
+            typeof conversation.releaseDraftAttachments !== 'function' ||
+            typeof actions?.addAttachments !== 'function') throw failLocalized('error.attach')
+        let drafts
+        try {
+          drafts = conversation.createDrafts(sessionId, [file], current.ordinary)
+          if (drafts.length !== 1 || !drafts[0]?.id || actions.addAttachments([drafts[0].id]) !== true) {
             throw failLocalized('error.attach')
           }
-          showToast('ok', tr('added'))
-          return
+        } catch {
+          if (drafts?.length) {
+            try { conversation.releaseDraftAttachments(drafts) } catch { /* best effort */ }
+          }
+          throw failLocalized('error.attach')
         }
-        // Defensive fallback for a future Host without the concrete draft
-        // method: use the composer's ordinary file-drop intake.
-        const transfer = new DataTransfer()
-        transfer.items.add(file)
-        const target = triggerRef.current?.closest('[data-composer-card]') ?? document.body
-        target.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }))
-        showToast('ok', tr('added'))
+        showToast(tr('added'))
       }, [sessionId, showToast, tr])
 
       const start = React.useCallback(async () => {
-        if (busy) return
+        if (disabled) return
         setBusy(true)
+        setToast(null)
         setError(null)
         setOpen(false)
         writePreferences(mode, delay)
         try {
           const token = await getToken()
+          if (!live.current?.ready) return
           const response = await fetch(`${API}/capture?token=${encodeURIComponent(token)}`, {
             method: 'POST',
             credentials: 'same-origin',
@@ -527,6 +521,7 @@ window.__ModuleLoader__.load({
             body: JSON.stringify({ mode, delay, lang: currentLanguage(), token }),
           })
           if (!response.ok) {
+            if (response.status === 403) tokenPromise = null
             let message = tr('error.failed')
             try {
               const payload = await response.json()
@@ -541,6 +536,7 @@ window.__ModuleLoader__.load({
             throw new Error(typeof payload.error === 'string' ? payload.error : tr('error.failed'))
           }
           const blob = await response.blob()
+          if (blob.type.split(';')[0] !== 'image/png' || blob.size === 0) throw failLocalized('error.failed')
           const encodedName = response.headers.get('x-dsh-screenshot-name')
           let name = `screenshot-${Date.now()}.png`
           if (encodedName !== null) {
@@ -548,17 +544,17 @@ window.__ModuleLoader__.load({
           }
           await attach(blob, name)
         } catch (caught) {
+          if (live.current === null) return
           if (!(caught instanceof Error && caught.dshScreenshotLocalized === true)) {
             console.error('[dsh-screenshot] capture failed:', caught)
           }
           const friendly = failureText(caught)
           setError(friendly)
           setOpen(true)
-          showToast('error', friendly)
         } finally {
-          if (live.current.mounted === true) setBusy(false)
+          if (live.current !== null) setBusy(false)
         }
-      }, [attach, busy, delay, mode, showToast, tr])
+      }, [attach, disabled, delay, mode, tr])
 
       const chooseMode = (next) => {
         setMode(next)
@@ -633,6 +629,7 @@ window.__ModuleLoader__.load({
         h('button', {
           type: 'button',
           className: 'dsh-shot-start',
+          disabled,
           onClick: () => { void start() },
         }, busy ? tr('busy') : tr('start')),
       )
@@ -654,11 +651,14 @@ window.__ModuleLoader__.load({
         toast !== null && typeof document !== 'undefined'
           ? createPortal(h('div', {
             className: 'dsh-shot-toast',
-            'data-kind': toast.kind,
-            role: toast.kind === 'error' ? 'alert' : 'status',
-          }, toast.text), document.body)
+            role: 'status',
+          }, toast), document.body)
           : null,
       )
+    }
+
+    function SessionScreenshot(props) {
+      return h(ScreenshotControl, { ...props, key: props.sessionId })
     }
 
     let pluginContext = null
@@ -681,7 +681,7 @@ window.__ModuleLoader__.load({
           order: 10,
           label: () => pluginCtx.locale.bind(NS)('tooltip'),
           locale: NS,
-        }, ScreenshotControl))
+        }, SessionScreenshot))
       },
     }
   },
